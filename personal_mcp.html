@@ -1,0 +1,99 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Мои MCP-подключения</title>
+<style nonce="__NONCE__">
+:root{color-scheme:light dark;font:15px system-ui}
+body{max-width:820px;margin:32px auto;padding:0 16px}
+h1{font-size:22px;margin:12px 0 4px}
+p{overflow-wrap:anywhere}
+.intro{font-size:13px;opacity:.75;margin:0 0 12px}
+#global:empty,.status:empty{display:none}
+a{color:inherit}
+details{border-top:1px solid #8885}
+summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:44px;padding:0 8px;cursor:pointer;list-style:none;border-radius:6px}
+summary:hover{background:#8882}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'';width:6px;height:6px;margin:0 4px;border-right:1px solid;border-bottom:1px solid;transform:translateY(-2px) rotate(45deg)}
+details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.name{font-weight:600;overflow-wrap:anywhere}
+.badge,.endpoint,.status{font-size:12px}
+.badge,.endpoint{opacity:.75}
+.ok{color:light-dark(#176540,#82d7a9);opacity:1}
+.editor{padding:0 8px 12px}
+.endpoint,.status{margin:0 0 8px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:8px;max-width:42rem;margin-bottom:8px}
+.field-info{font-size:12px;overflow-wrap:anywhere}
+.field-info small{display:block;font-size:inherit;opacity:.75}
+.field-info .ok{opacity:1}
+input{box-sizing:border-box;min-width:0;width:100%;padding:6px 9px;border:1px solid #8888;border-radius:6px;background:transparent;color:inherit;font:inherit}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button{padding:6px 10px;border:1px solid #8888;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.5}
+.status{margin-top:8px}
+@media(min-width:640px){.field{grid-template-columns:11rem minmax(0,1fr)}}
+</style><a href="/">← Open WebUI</a><h1>Мои MCP-подключения</h1><p class="intro">Вводите только собственные API-ключи. Сохранённые значения не отображаются. Пустые поля сохраняют прежние значения. Проверка получает список инструментов и не вызывает их.</p><p id="global" role="status"></p><main id="list"></main>
+<script nonce="__NONCE__">
+const base='/api/v1/mcp-credentials/';
+const list=document.getElementById('list'), globalStatus=document.getElementById('global');
+const sessionToken=localStorage.getItem('token');
+function el(tag,text,parent){const x=document.createElement(tag);if(text)x.textContent=text;if(parent)parent.append(x);return x;}
+async function api(path,method='GET',body){
+  const token=sessionToken;
+  if(localStorage.getItem('token')!==token)throw new Error('Сессия изменилась. Обновите страницу.');
+  if(!token)throw new Error('Войдите в Open WebUI и обновите страницу.');
+  const r=await fetch(base+path,{method,credentials:'omit',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  if(localStorage.getItem('token')!==token)throw new Error('Сессия изменилась. Обновите страницу.');
+  if(!r.ok){const msgs={401:'Войдите в Open WebUI заново',403:'Доступ запрещён',404:'Подключение недоступно',409:'Подключение изменилось или неверно настроено',428:'Сначала заполните все поля',502:'MCP не ответил или ключ не принят',503:'Хранилище или TLS недоступны',504:'Превышено время ожидания'};throw new Error(msgs[r.status]||'Ошибка HTTP '+r.status);}
+  return r.json();
+}
+function render(s) {
+  const details = el('details', '', list);
+  details.setAttribute('name', 'personal-mcp-connections');
+  const summary = el('summary', '', details);
+  el('span', s.name, summary).className = 'name';
+  const badge = el('span', '', summary);
+  badge.setAttribute('aria-live', 'polite');
+  const editor = el('div', '', details);
+  editor.className = 'editor';
+  el('p', s.endpoint, editor).className = 'endpoint';
+  const inputs = new Map(), indicators = new Map();
+  for(const field of s.fields){
+    const label = el('label', '', editor);
+    label.className = 'field';
+    const info = el('span', '', label);
+    info.className = 'field-info';
+    const useHeaderName = field.name === 'MCP_USER_KEY' && field.headers.length === 1;
+    el('b', useHeaderName ? field.headers[0] : field.name.replace(/^MCP_USER_/, ''), info);
+    if (!useHeaderName) el('small', field.headers.join(', '), info);
+    indicators.set(field.name, el('small', '', info));
+    const input = el('input', '', label);
+    input.type = 'password';
+    input.autocomplete = 'new-password';
+    input.spellcheck = false;
+    input.placeholder = 'Новое значение';
+    input.maxLength = 4096;
+    inputs.set(field.name, input);
+  }
+  function update(fields, verified = false) {
+    s.fields = fields;
+    const count = fields.filter(field => field.configured).length;
+    s.configured = count === fields.length;
+    badge.textContent = verified ? 'MCP доступен' : s.configured ? 'Настроено'
+      : count ? `Заполнено ${count}/${fields.length}` : 'Требуется ключ';
+    badge.className = s.configured ? 'badge ok' : 'badge';
+    for (const field of fields) {
+      const indicator = indicators.get(field.name);
+      indicator.textContent = field.configured ? 'Сохранено' : 'Не задано';
+      indicator.classList.toggle('ok', field.configured);
+    }
+  }
+  update(s.fields);
+  const actions = el('div', '', editor);
+  actions.className = 'actions';
+  const status=el('p','',editor);status.className='status';status.setAttribute('role','status');
+  const buttons=[];const path='servers/'+encodeURIComponent(s.id);
+  function action(name,fn){const b=el('button',name,actions);b.type='button';buttons.push(b);b.onclick=async()=>{buttons.forEach(x=>x.disabled=true);inputs.forEach(x=>x.disabled=true);status.textContent='Выполняется…';try{await fn();}catch(e){status.textContent=e.message;}finally{buttons.forEach(x=>x.disabled=false);inputs.forEach(x=>x.disabled=false);}};}
+  action('Сохранить',async()=>{const values=Object.fromEntries([...inputs].filter(([,x])=>x.value.trim()).map(([k,x])=>[k,x.value]));if(!Object.keys(values).length)throw new Error('Введите хотя бы одно значение');const r=await api(path,'PUT',{values,fingerprint:s.fingerprint});inputs.forEach(x=>x.value='');update(r.fields);status.textContent='Сохранено';});
+  action('Проверить',async()=>{if(!s.configured)throw new Error('Заполните все поля');update(s.fields);let r=await api(path+'/test','POST');update(s.fields,true);status.textContent='Получено инструментов: '+r.tools;});
+  action('Удалить все значения',async()=>{if(!confirm('Удалить все ваши значения для этого подключения?')){status.textContent='Отменено';return;}await api(path,'DELETE');inputs.forEach(x=>x.value='');update(s.fields.map(f=>({...f,configured:false})));status.textContent='Удалено';});
+}
+(async()=>{try{const servers=await api('servers');if(!servers.length)globalStatus.textContent='Нет доступных MCP с персональной авторизацией. Обратитесь к администратору.';servers.forEach(render);}catch(e){globalStatus.textContent=e.message;}})();
+</script></html>

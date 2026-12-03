@@ -1,0 +1,8 @@
+services:
+  open-webui:
+    image: ${OPENWEBUI_MCP_IMAGE:-open-webui-personal-mcp:v0.3.1}
+    pull_policy: never
+    environment:
+      MCP_CREDENTIALS_ENCRYPTION_KEY: ${MCP_CREDENTIALS_ENCRYPTION_KEY:?Required}
+      MCP_CREDENTIALS_DB: ${MCP_CREDENTIALS_DB:-/app/backend/data/mcp-credentials.sqlite3}
+      MCP_CREDENTIALS_TRUSTED_HTTP_HOSTS: ${MCP_CREDENTIALS_TRUSTED_HTTP_HOSTS:-}

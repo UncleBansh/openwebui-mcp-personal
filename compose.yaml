@@ -1,0 +1,21 @@
+services:
+  open-webui:
+    image: ${OPENWEBUI_MCP_IMAGE:-open-webui-personal-mcp:${OWUI_VERSION:-v0.13.5}-v0.3.1}
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ghcr.io/open-webui/open-webui:${OWUI_VERSION:-v0.13.5}
+        SOURCE_REF: ${OWUI_VERSION:-v0.13.5}
+        NODE_HEAP_MB: ${NODE_HEAP_MB:-8192}
+    ports:
+      - "${OPENWEBUI_BIND_ADDRESS:-127.0.0.1}:${OPENWEBUI_PORT:-3000}:8080"
+    volumes:
+      - ./data/open-webui:/app/backend/data
+    environment:
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+      ENABLE_TOOL_SERVERS: "true"
+      AIOHTTP_CLIENT_SESSION_TOOL_SERVER_SSL: "true"
+      MCP_CREDENTIALS_ENCRYPTION_KEY: ${MCP_CREDENTIALS_ENCRYPTION_KEY:?Set MCP_CREDENTIALS_ENCRYPTION_KEY in .env}
+      MCP_CREDENTIALS_DB: /app/backend/data/mcp-credentials.sqlite3
+      MCP_CREDENTIALS_TRUSTED_HTTP_HOSTS: ${MCP_CREDENTIALS_TRUSTED_HTTP_HOSTS:-}
+    restart: unless-stopped

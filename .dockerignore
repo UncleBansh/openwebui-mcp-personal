@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!PersonalMcpCredentials.svelte
+!install_backend.py
+!patch.py
+!patch_frontend.py
+!personal_mcp.html
+!personal_mcp.py
+!personal_mcp_store.py
