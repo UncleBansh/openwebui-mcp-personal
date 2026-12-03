@@ -10,12 +10,20 @@ An unofficial patch for [Open WebUI](https://github.com/open-webui/open-webui) t
 - Values are encrypted with Fernet in SQLite and bound to a user, connection ID, endpoint and header templates. Saved secrets stay on the server.
 
 ## Docker Compose
+```
+└── owui
+    ├── data
+    ├── docker-compose.yml
+    └── openwebui-mcp-personal
+```
+
+
 ```yaml
 services:
   open-webui:
     image: ${OPENWEBUI_MCP_IMAGE:-open-webui-personal-mcp:${OWUI_VERSION:-v0.13.5}-v0.3.1}
     build:
-      context: .
+      context: ./openwebui-mcp-personal
       args:
         BASE_IMAGE: ghcr.io/open-webui/open-webui:${OWUI_VERSION:-v0.13.5}
         SOURCE_REF: ${OWUI_VERSION:-v0.13.5}

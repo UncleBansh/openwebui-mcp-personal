@@ -5,12 +5,19 @@
 Неофициальный патч для [Open WebUI](https://github.com/open-webui/open-webui). Администратор настраивает общее MCP-подключение, а пользователи вводят свои API-ключи или токены. Open WebUI подставляет их в HTTP-заголовки штатного MCP-клиента. В настройках подключения отображаются компактным списком. Ключи хранятся в SQLite с шифрованием Fernet.
 
 ## Установка через Docker Compose
+
+└── owui
+    ├── data
+    ├── docker-compose.yml
+    └── openwebui-mcp-personal
+```
+
 ```yaml
 services:
   open-webui:
     image: ${OPENWEBUI_MCP_IMAGE:-open-webui-personal-mcp:${OWUI_VERSION:-v0.13.5}-v0.3.1}
     build:
-      context: .
+      context: ./openwebui-mcp-personal
       args:
         BASE_IMAGE: ghcr.io/open-webui/open-webui:${OWUI_VERSION:-v0.13.5}
         SOURCE_REF: ${OWUI_VERSION:-v0.13.5}
